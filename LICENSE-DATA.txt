@@ -1,0 +1,15 @@
+Data files in this package (the data/ directory) are licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+You are free to share and adapt the material for any purpose, provided you
+give appropriate credit, provide a link to the license, and indicate if
+changes were made.
+
+Full text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+The data are derived from GHARuns (DOI: 10.5281/zenodo.23458821), which is
+distributed under the same license.
+
+Suggested attribution:
+  Huo Yuanzhi, Wei Chuanhao, Wu Bin, and You Sicong. GitHub Actions CI
+  Failure Streaks and Workflow Change Events. IEEE DataPort, 2026.

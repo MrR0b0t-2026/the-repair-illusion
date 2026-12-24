@@ -10,6 +10,22 @@ third-party data under CC BY 4.0 and should be obtained from its own DOI.
 
 ---
 
+## 0. Open access and version history
+
+| Location | Identifier | Notes |
+|---|---|---|
+| GitHub | `https://github.com/OWNER/the-repair-illusion` | full commit history |
+| Zenodo | DOI `10.5281/zenodo.XXXXXXX` | archived releases, versioned DOI |
+| IEEE DataPort | DOI 10.21227/b7fg-db79 | mirror of the submitted package |
+
+The tag `v1.0-submission` is the snapshot submitted on 8 November 2026. Commits after it record
+the revision prepared after the TSE-2026-11-1225 decision; `CHANGELOG.md` lists what changed.
+The analysis pipeline was written and run between 6 and 8 November 2026, and the repository was
+initialised from the submitted snapshot on 24 December 2026, so development before that date is
+not recorded as commits.
+
+---
+
 ## 1. Provenance
 
 | Item | Value |
@@ -181,7 +197,7 @@ Rebuilding the panel from raw GHARuns (not included) requires `download_gharuns.
 - **Code** (`scripts/*`): MIT.
 - **Paper** (`paper.pdf`): author preprint; please cite the journal version when available.
 
-The dataset is archived at IEEE DataPort under DOI 10.21227/b7fg-db79.
+The dataset is openly archived on Zenodo (DOI 10.5281/zenodo.XXXXXXX) with a mirror at IEEE DataPort under DOI 10.21227/b7fg-db79.
 
 If you use this dataset, please cite:
 

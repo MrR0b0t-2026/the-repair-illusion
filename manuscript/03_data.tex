@@ -1,0 +1,90 @@
+\section{Data and Definitions}
+\label{sec:data}
+
+\subsection{The GHARuns Dataset}
+\label{sec:data:gharuns}
+
+We use GHARuns, a public dataset of GitHub Actions workflow execution metadata released in October 2026~\cite{gharuns2026}. The release contains \runs{} workflow runs and 221.5 million job records from \repos{} repositories, covering the period 1 February 2026 to 26 September 2026 (238 days). The dataset targets repositories with at least 100 stars, 300 commits, and a commit after 26 March 2025; \repos{} meet these criteria and contribute at least one run. Runs are stored with repository, workflow path, event type, attempt number, head commit, branch, status, conclusion, and start and update timestamps; jobs additionally carry start and completion timestamps and a conclusion.
+
+Table~\ref{tab:dataset} summarizes the run population. Of \runs{} runs, 90.60 million succeeded and 12.57 million failed; the remainder were skipped, cancelled, required action, or failed at startup. We treat only success and failure as informative states. Cancelled and skipped runs reflect concurrency control and conditional execution rather than workflow health; including them would make a workflow that cancels superseded runs look healthier than it is.
+
+\begin{table}[t]
+\caption{GHARuns population used in this study.}
+\label{tab:dataset}
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+Runs & 130,338,516 \\
+\quad Success & 90,597,498 \\
+\quad Failure & 12,566,611 \\
+\quad Skipped & 17,238,264 \\
+\quad Cancelled & 7,342,780 \\
+\quad Action required & 2,411,225 \\
+\quad Startup failure & 182,138 \\
+Jobs & 221,534,997 \\
+Repositories & 47,010 \\
+Workflows (repository + path) & 220,636 \\
+Observation window & 238 days \\
+\quad First run & 2026-02-01 \\
+\quad Last run & 2026-09-26 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Failure Streaks}
+\label{sec:data:streak}
+
+\begin{definition}[Failure streak]
+For a workflow $i$, let $r_1,\dots,r_m$ be its runs with conclusion success or failure, ordered by start time and, for ties, by run identifier. Let $f_t=1$ if $r_t$ failed and $0$ otherwise. A failure streak is a maximal contiguous subsequence $r_a,\dots,r_b$ with $f_t=1$ for all $a\le t\le b$. Its length is $\ell=b-a+1$; a singleton failure is a streak of length one. A streak \emph{starts} at $r_a$ and \emph{ends} at $r_b$.
+\end{definition}
+
+Streaks are the unit of analysis for three reasons. First, persistence is what makes CI failure costly: a single failed run is noise, whereas twenty consecutive failures block a team for days. Second, streaks have a well-defined beginning and end, which allows us to ask whether an event changes the rate at which streaks start or end. Third, streaks aggregate runs without arbitrary time windows: a workflow that runs hourly and one that runs weekly are compared on the same scale.
+
+We exclude cancelled, skipped, action-required, and startup-failure runs from the sequence entirely; they neither extend nor break a streak. This choice is conservative: counting a cancelled run as a break would shorten streaks, and counting it as a failure would lengthen them.
+
+Each run appears once in the dataset, recording how many attempts it required: 2.33\% of runs were executed more than once, and for those the earlier attempts are not recorded. A rerun that eventually succeeded therefore enters the sequence as a success, even if its first attempt failed, which can break a streak that a human observer would consider continuing. The resulting bias is bounded by the 2.33\% rerun rate and, if anything, understates streak length; we return to it in Section~\ref{sec:discussion}.
+
+\subsection{Workflow Changes}
+\label{sec:data:changes}
+
+For each workflow in the event sample, we reconstruct the history of its workflow file from two sources. First, we retrieve the public Atom feed for the file path on the repository's default branch (\url{https://github.com/<owner>/<repo>/commits/<branch>/<path>.atom}), which returns up to the twenty most recent commits that touched the file, with commit identifiers and timestamps. Second, for every commit that appears in the feed, we retrieve the commit patch and inspect the changed lines that belong to the workflow file. Prior tooling differences workflow histories~\cite{rostami2024gawd}; we use the feed and the patch because they provide both the change time and the set of modified files, which the analysis requires.
+
+A change is classified as \emph{substantive} if at least one changed line is neither blank, nor a comment, nor a \texttt{name:} field; otherwise it is \emph{cosmetic}. The definition is deliberately conservative: any change to a value---a runner image, a Node version, a matrix entry, an action version---is substantive, because such changes can alter execution. We also record whether the commit modified only files under \texttt{.github/workflows/} (\emph{workflow-only}) or additionally modified other files (\emph{mixed}). Workflow-only commits allow us to ask whether an estimated effect depends on the configuration content of the commit.
+
+We obtain patches for 823 of the change events in the analysis sample. Of these, 811 (98.5\%) are substantive and only 12 are cosmetic. The scarcity of cosmetic changes is itself informative: a design that hopes to use cosmetic edits as a placebo will have little power. We therefore rely on matched pseudo-event dates, rather than content-based placebos, for our main identification.
+
+\subsection{Analysis Samples}
+\label{sec:data:samples}
+
+\textbf{Full panel.} For the descriptive questions (Section~\ref{sec:design:rq1} and~\ref{sec:design:rq2}), we use all \prs{} workflows and all runs. Each workflow contributes counts of runs, failures, streaks, and streak lengths, together with first and last run timestamps and the share of runs by trigger type.
+
+\textbf{Event sample.} For the causal questions (Section~\ref{sec:design:rq3} and~\ref{sec:design:rq4}), we restrict attention to workflows with enough activity to support a within-workflow comparison: at least 30 failures, at least 100 success-or-failure runs, and at least one streak of length two or more. 44,585 workflows satisfy these criteria. From them we draw a stratified sample of 1,000 workflows (strata: failure-count quartile $\times$ dominant trigger) plus 200 chronically failing workflows (failure rate at least 0.8 and at least 30 failures), capping each repository at five workflows. Of the 1,200 sampled workflows, 1,085 yielded a usable commit history. Requiring at least five runs in both the 24-hour pre- and post-windows leaves 2,018 change events; 617 of them can be matched to a valid pseudo-event (Section~\ref{sec:design:rq3}), and 372 of those 617 are workflow-only commits.
+
+Table~\ref{tab:samples} summarizes the samples. The event sample is intentionally enriched for failing workflows and is not representative of all \prs{} workflows; all causal estimates are local to this population, a point we return to in Section~\ref{sec:discussion}.
+
+\textbf{Availability.} GHARuns is released under CC-BY-4.0. The derived panel, the matched pairs, and the analysis scripts that reproduce every number and figure in this paper are archived at IEEE DataPort under DOI \href{https://doi.org/10.21227/b7fg-db79}{10.21227/b7fg-db79}.
+
+\begin{table}[t]
+\caption{Analysis samples.}
+\label{tab:samples}
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+Full panel & \\
+\quad Workflows & 220,636 \\
+\quad Repositories & 47,010 \\
+\quad Runs (success or failure) & 103,164,109 \\
+\quad Failures & 12,566,611 \\
+Event study & \\
+\quad Eligible workflows & 44,585 \\
+\quad Sampled workflows & 1,200 \\
+\quad Workflows with commit history & 1,085 \\
+\quad Events with usable windows & 2,018 \\
+\quad Matched events (main) & 617 \\
+\quad Matched workflows (main) & 227 \\
+\quad Workflow-only matched events & 372 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,169 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{RQ1: Failures Are Concentrated in Streaks and in a Few Workflows}
+\label{sec:results:rq1}
+
+The full panel contains 12,566,611 failed runs, grouped into 4,793,457 failure streaks across 159,445 workflows. The median failure rate among workflows that failed at least once is 14.4\%, but the distribution is extremely skewed.
+
+Table~\ref{tab:streaks} reports the distribution of streak lengths. Singletons account for 62.9\% of streaks but only 24.0\% of failures. Streaks of length ten or more account for 2.6\% of streaks but 35.2\% of failures; streaks longer than fifty account for 0.28\% of streaks and 19.4\% of failures. Equivalently, 76.0\% of all failures occur in a streak of length at least two, and 48.3\% in a streak of length at least five. The first figure agrees with the concurrent study of Talebzadeh Bardsiri et al.~\cite{talebzadeh2026stuck}, who report that 75.8\% of failing runs directly follow another failing run of the same workflow in a filtered sample. The small difference is consistent with differences in scope and definition: they require a streak to be bounded by successful runs, whereas we treat a failure at the window boundary as a streak.
+
+\begin{table}[t]
+\caption{Distribution of failure-streak lengths (full panel).}
+\label{tab:streaks}
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Length & Streaks & Failures & Share of failures \\
+\midrule
+1 & 3,013,923 & 3,013,923 & 24.0\% \\
+2 & 872,133 & 1,744,266 & 13.9\% \\
+3--4 & 518,570 & 1,738,542 & 13.8\% \\
+5 & 100,078 & 500,390 & 4.0\% \\
+6--9 & 162,796 & 1,150,107 & 9.2\% \\
+10 & 18,019 & 180,190 & 1.4\% \\
+11--50 & 94,506 & 1,801,853 & 14.3\% \\
+$>$50 & 13,432 & 2,437,340 & 19.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The concentration across workflows is equally pronounced. Among workflows with at least one failure, the top 1\% account for 35.1\% of all failures and the top 10\% for 75.2\% (Fig.~\ref{fig:concentration}a). A small population of \emph{chronic} workflows---5,376 workflows (2.44\%) with a failure rate of at least 0.8 and at least 30 failures---accounts for 13.7\% of all failures while representing only 1.75\% of runs. These are not workflows that fail occasionally under stress; they fail most of the time, and they are the main source of the long streaks.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_concentration.pdf}
+\caption{Failure concentration. (a) Lorenz curve of failures across failing workflows; the top 1\% account for 35.1\% of failures. (b) Workflows available at each failure-count threshold. (c) Share of failures by streak length, from Table~\ref{tab:streaks}.}
+\label{fig:concentration}
+\end{figure*}
+
+\subsection{RQ2: Long Streaks Consume Most of the Compute}
+\label{sec:results:rq2}
+
+Failed runs account for 11.63 million job-hours over the 238-day window. Of these, 57.0\% were spent in streaks of length at least ten and 87.3\% in streaks of length at least two (Table~\ref{tab:cost}, Fig.~\ref{fig:cost}). Restricting to jobs that themselves failed---4.66 million job-hours---the concentration is similar: 60.4\% of failed job-hours occur in streaks of length at least ten. A duration-based accounting of the same release reaches a similar conclusion in a different unit: the 19.5\% of streaks lasting more than a day account for 91.7\% of the calendar time workflows spend failing~\cite{talebzadeh2026stuck}.
+
+\begin{table}[t]
+\caption{Job-hours in failed runs, by streak length.}
+\label{tab:cost}
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Streak length & Job-hours & Share & Failed job-hours \\
+\midrule
+1 & 1.48M & 12.7\% & 0.42M \\
+2--9 & 3.52M & 30.3\% & 1.42M \\
+10--49 & 2.62M & 22.6\% & 1.35M \\
+$\ge$50 & 4.01M & 34.4\% & 1.47M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_cost.pdf}
+\caption{Compute cost of failure streaks. (a) Job-hours consumed by all jobs in failed runs and by failed jobs, by streak length. (b) Share of all job-hours and of failed job-hours; 57.0\% of the compute consumed by failed runs occurs in streaks of length at least ten.}
+\label{fig:cost}
+\end{figure*}
+
+\subsection{RQ3: The Average Repair Disappears under Matching}
+\label{sec:results:rq3}
+
+Table~\ref{tab:did} reports the estimated effect of a workflow change on three outcomes under the four designs. The designs do not agree, and the disagreement is systematic.
+
+\begin{table*}[t]
+\caption{Estimated effect of a workflow change on subsequent outcomes (percentage points, 95\% confidence interval in brackets).}
+\label{tab:did}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Design & $n$ & Failure rate & Streak starts & Streak ends \\
+\midrule
+Workflow fixed effects (Eq.~\ref{eq:fe}) & 1,134,779 & $+0.77$ [$-0.69,+2.23$] & $+0.57$ [$+0.13,+1.00$] & $+0.93$ [$+0.50,+1.36$] \\
+Paired pre/post, $\pm24$ hours & 2,018 & $-4.71$ [$-5.87,-3.55$] & $-0.33$ [$-0.76,+0.10$] & $+0.22$ [$-0.22,+0.66$] \\
+Unmatched pseudo-event, 14 days & 670 & $-4.44$ [$-6.83,-2.05$] & $-0.47$ [$-1.36,+0.42$] & --- \\
+Matched pseudo-event & 617 & $-0.94$ [$-3.08,+1.20$] & $+1.17$ [$+0.33,+2.00$] & $+0.79$ [$-0.15,+1.73$] \\
+Matched, workflow-only commits & 372 & $-1.54$ [$-4.04,+0.96$] & $+0.86$ [$-0.16,+1.88$] & $+0.86$ [$-0.35,+2.07$] \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The workflow fixed-effects model, which is the design closest to conventional practice, estimates that a change is followed by a 0.57 percentage-point increase in the probability that a run starts a new streak ($p=0.010$) and a 0.93-point increase in the probability that it ends one ($p<0.001$); the coefficient on the failure rate itself is $+0.77$ points and is not significant ($p=0.30$). Read naively, this says that changes both break and repair CI.
+
+The paired pre/post comparison reverses the sign of the failure-rate estimate: after a change, the failure rate falls by 4.71 percentage points within the same workflow (95\% confidence interval $[-5.87,-3.55]$). The unmatched pseudo-event design reproduces this: relative to a date 14 days earlier, the change is associated with a 4.44-point reduction (95\% confidence interval $[-6.83,-2.05]$).
+
+The matched design removes the effect. Once the pseudo-event is chosen to have a similar pre-change failure rate, run density, and hour of week, the estimated effect on the failure rate is $-0.94$ points, with a confidence interval that includes zero (95\% confidence interval $[-3.08,+1.20]$). The movement is not monotone across designs, so we do not claim a dose-response relation between the credibility of the counterfactual and the size of the estimate; what matters is whether the comparison conditions on the pre-change level.
+
+The matched design also reveals a smaller association that the unmatched design hides: the rate of starting a new streak increases by 1.17 points (95\% confidence interval $[+0.33,+2.00]$), and the rate of ending a streak increases by 0.79 points (95\% confidence interval $[-0.15,+1.73]$). Changes are associated with churn---more starts and more ends---rather than with net improvement.
+
+Tightening the caliper does not change the conclusion for the failure rate, but it does weaken the start-rate association. Restricting to pairs whose pre-change failure rates differ by at most 0.05 leaves 551 events and gives $-1.57$ points for the failure rate (95\% confidence interval $[-3.72,+0.59]$) and $+1.05$ for streak starts ($[+0.20,+1.90]$); at most 0.02 leaves 321 events and gives $-1.78$ ($[-4.76,+1.19]$) and $+0.65$ ($[-0.38,+1.68]$). The failure-rate estimate is therefore stable across calipers at roughly $-1$ to $-2$ points, while the start-rate estimate is not: it loses significance at the tightest caliper.
+
+Fig.~\ref{fig:did} shows the five estimates side by side. Moving from the pre/post comparisons to the matched design shifts the failure-rate estimate by about 3.5 points toward zero and leaves the streak-start estimate positive; neither the fixed-effects nor the matched start-rate estimate is consistent with a large repair.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_did.pdf}
+\caption{Estimated effect of a workflow change under five designs. (a) Failure rate. (b) Streak starts. Unmatched comparisons suggest a 4.4-point reduction in the failure rate; matching on pre-change failure rate, run density, and hour of week reduces it to $-0.94$ points with a confidence interval that includes zero.}
+\label{fig:did}
+\end{figure*}
+
+\subsection{RQ4: Content and Release Cannot Be Separated}
+\label{sec:results:rq4}
+
+The remaining question is whether the start-rate association is attributable to the configuration content of the commit or to the code that ships with it. The association is itself sensitive to the caliper, so what follows should be read as a description of the full matched sample rather than as a decomposition of a stable effect. Splitting the 617 matched events by commit content gives 372 workflow-only commits and 245 mixed commits. Among workflow-only commits the estimates are: failure rate $-1.54$ points (95\% confidence interval $[-4.04,+0.96]$), streak starts $+0.86$ (95\% confidence interval $[-0.16,+1.88]$), and streak ends $+0.86$ (95\% confidence interval $[-0.35,+2.07]$). All three intervals include zero.
+
+The comparison that matters is between the two subsets, not between two significance verdicts. Regressing each within-event difference on a workflow-only indicator, with standard errors clustered by workflow, gives a difference of $-1.52$ points for the failure rate (standard error 2.49, $p=0.54$), $-0.78$ points for streak starts (standard error 0.95, $p=0.41$), and $+0.18$ points for streak ends (standard error 1.15, $p=0.88$). None of the differences is distinguishable from zero.
+
+We therefore cannot attribute the residual start-rate association to co-occurring code releases, and we cannot attribute it to configuration content either. What the data support is narrower: the workflow-only subset shows no effect that can be distinguished from zero, and its sample size is too small (372 events, minimum detectable effect 1.45 points) to establish that the effect is smaller than in mixed commits. Treating the loss of significance in the workflow-only subset as evidence that releases carry the effect would therefore be a mistake.
+
+\subsection{Heterogeneity: The Average Hides the Episode}
+\label{sec:results:hetero}
+
+If changes matter anywhere, they should matter when CI is failing badly. Fig.~\ref{fig:hetero} divides the matched events into terciles of the pre-change failure rate. In the lowest tercile, where the pre-change failure rate is essentially zero (0.1\% on average), the matched estimate is $+2.15$ points (95\% confidence interval $[-0.48,+4.78]$). In the middle tercile (12.2\%) it is $+0.55$ (95\% confidence interval $[-1.89,+2.98]$). In the highest tercile (58.0\%) it is $-5.50$ points (95\% confidence interval $[-10.78,-0.22]$). The two lower terciles carry positive point estimates: a change made when little is failing has little to repair and can introduce new breakage, which is the opposite of the repair story. Neither estimate is distinguishable from zero, so we treat the sign pattern as suggestive rather than as a finding.
+
+The high-tercile estimate is the only one in the paper that is both large in magnitude and nominally significant, and it deserves caution. Three features qualify it. First, the median effect in that tercile is exactly zero and the standard deviation of the within-event differences is 38.7 points: the mean is negative because the left tail is longer, not because the typical change shortens a streak. Second, the estimate is imprecise, with a confidence interval spanning an 11-point range. Third, the design matches on the level of the pre-change failure rate but not on its slope, and a workflow whose failure rate is high and falling will keep falling for reasons that have nothing to do with the edit; this is exactly the state in which a change is most likely to be made.
+
+We therefore report two readings and do not choose between them. Under the first, changes made during acute failure episodes do help, and the average null in Table~\ref{tab:did} is an average over many changes made when there was little to fix. Under the second, the tercile estimate reflects the residual selection that level-matching cannot remove, and the average null is the correct summary everywhere. Distinguishing the two requires matching on the pre-change trajectory, which the current data do not support because the placebo windows were not constructed to measure slope; we leave this to future work.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{fig_hetero.pdf}
+\caption{Matched difference-in-differences by tercile of the pre-change failure rate, with 95\% confidence intervals. The highest tercile shows a large negative estimate; its median within-event difference is zero and its dispersion is wide.}
+\label{fig:hetero}
+\end{figure}
+
+\subsection{Equivalence and Precision}
+\label{sec:results:equivalence}
+
+A null result is informative only relative to a margin. We therefore complement the confidence intervals with equivalence tests. For each outcome we test the two one-sided null hypotheses that the true effect is at most $-\delta$ or at least $+\delta$, using the two one-sided tests (TOST) procedure~\cite{schuirmann1987,lakens2017}. At the 5\% level, equivalence is established when both nulls are rejected, which corresponds to a 90\% confidence interval lying inside $[-\delta,+\delta]$. We report results for margins of 2, 3, and 4 percentage points; readers can apply their own. Table~\ref{tab:tost} reports the results.
+
+\begin{table}[t]
+\caption{Equivalence tests for the matched estimates. Estimates, confidence intervals, and MDE are in percentage points; MDE is the minimum detectable effect at 80\% power; WF-only denotes workflow-only commits.}
+\label{tab:tost}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Case & $n$ & Est.\ [95\% int.] & MDE & $p_{\pm2}$ & $p_{\pm3}$ & $p_{\pm4}$ \\
+\midrule
+Full, failure rate & 617 & $-0.94$ [$-3.08,1.20$] & 3.06 & 0.166 & 0.030 & 0.003 \\
+Full, streak starts & 617 & $+1.17$ [$0.33,2.00$] & 1.20 & 0.026 & $<$0.001 & $<$0.001 \\
+Full, streak ends & 617 & $+0.79$ [$-0.15,1.73$] & 1.34 & 0.006 & $<$0.001 & $<$0.001 \\
+WF-only, failure & 372 & $-1.54$ [$-4.04,0.96$] & 3.57 & 0.359 & 0.126 & 0.027 \\
+WF-only, starts & 372 & $+0.86$ [$-0.16,1.88$] & 1.45 & 0.014 & $<$0.001 & $<$0.001 \\
+WF-only, ends & 372 & $+0.86$ [$-0.35,2.07$] & 1.73 & 0.032 & $<$0.001 & $<$0.001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three conclusions follow. First, the failure-rate effect is statistically equivalent to zero within a margin of $\pm3$ percentage points in the full matched sample ($p=0.030$) but not within $\pm2$ points ($p=0.166$); in the workflow-only sample, equivalence holds at $\pm4$ points ($p=0.027$) but not at $\pm3$ ($p=0.126$). Second, the effects on streak starts and streak ends are equivalent to zero within $\pm2$ points in both samples, so any churn induced by a change is small in absolute terms. Third, the unmatched estimate of $-4.44$ points lies outside the $\pm3$ equivalence region, which makes it statistically inconsistent with the matched estimate: the two designs cannot both be describing the same causal effect.
+
+The minimum detectable effect at 80\% power mirrors this precision. It is about 3.1 points for the failure rate and 1.2 points for streak starts in the full sample, and 3.6 and 1.5 points in the workflow-only sample. In practical terms, a 2-point change in the 24-hour streak-start rate corresponds to roughly one additional streak start per fifty runs, and a 3-point change in the failure rate to roughly one additional failure per thirty-three runs. The data are precise enough to rule out effects of that size for starts and ends, and effects above three points for the failure rate; they do not rule out smaller failure-rate effects.
+
+\subsection{Summary of Findings}
+\label{sec:results:summary}
+
+Taken together, the results support four claims. CI failures are concentrated in streaks and in a small number of workflows, and long streaks dominate compute. Workflow changes do not reduce failure rates on average once compared with a credible counterfactual; the apparent reduction is consistent with selection. The residual association does not differ detectably between commits that change only workflow files and commits that also change code. And the average conceals a sign reversal: a large, imprecisely estimated reduction among changes made during acute failure episodes, and a smaller, non-significant increase when little is failing. The design can describe this pattern but not attribute it.

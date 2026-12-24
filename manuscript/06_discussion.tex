@@ -1,0 +1,55 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Why the Repair Illusion Arises}
+\label{sec:discussion:why}
+
+Three mechanisms combine to produce the illusion.
+
+\textbf{Selection into treatment.} Workflow changes are not assigned at random. They are made when something is wrong: a job starts failing after a runner image update, a cache key stops matching, a dependency disappears. Of the changes in our event sample, 41\% occur when the preceding 24-hour failure rate exceeds 20\%, against a baseline of 25\% of run windows in the same workflows. A change therefore tends to sit at a local maximum of the failure process, and the process tends to decline afterwards whether or not the change did anything. This is the classical regression-to-the-mean artifact~\cite{campbell1999,barnett2005}, and its magnitude in our data is large: 4.4 percentage points in the unmatched design, which accounts for most of the apparent effect.
+
+\textbf{Time-varying confounding within workflows.} The fixed-effects model removes differences between workflows, so its positive coefficients cannot be explained by the fact that some repositories are busier than others. They reflect within-workflow time variation: periods in which a workflow is edited are also periods in which it runs more often, fails more often, and recovers more often. A workflow in a busy phase accumulates both changes and streak transitions. The coefficient therefore has no causal interpretation, but the reason is temporal co-movement, not cross-repository heterogeneity.
+
+\textbf{Co-occurring releases.} Workflow edits often travel with code. When a commit modifies both a workflow and application code, any subsequent change in failure behavior may belong to the code. We test this directly by splitting the matched sample and comparing the two subsets (Section~\ref{sec:results:rq4}); the difference is not distinguishable from zero for any outcome. The mechanism remains plausible, but the data neither confirm nor rule it out.
+
+\subsection{Implications for Researchers}
+\label{sec:discussion:research}
+
+\textbf{Pre/post is not enough.} A before/after comparison around a CI change estimates the sum of the effect and the mean-reversion artifact, and in our data the artifact dominates. Studies that attribute a decline in failures to a configuration change should construct a matched counterfactual or report the unmatched and matched estimates side by side. The gap between them is itself informative: it measures how much of the apparent effect is selection.
+
+\textbf{Match on the pre-period outcome.} Matching on static covariates (repository size, language, workflow complexity) does not address the problem, because the selection operates on the outcome. The pseudo-event date must be chosen to have a similar pre-change failure rate. In our data, any caliper between $\pm 0.02$ and $\pm 0.10$ removes the 4.4-point artifact and leaves an estimate between $-0.9$ and $-1.8$ points; the choice of caliper changes the precision of the start-rate estimate, but not the sign of the estimate for the failure rate.
+
+\textbf{Match on the trajectory as well as the level.} Level matching cannot remove selection on the slope. A workflow selected at the peak of an episode and a workflow at the same level but on a flat trajectory have different expected futures. The high-tercile estimate in Section~\ref{sec:results:hetero} is the place where this limitation bites, and a design that matched on the change in the failure rate over the preceding window would separate the two explanations.
+
+\textbf{Compare subsets by testing the difference.} The natural test of a content-versus-release hypothesis is whether the effect differs between the two subsets, not whether one estimate is significant and the other is not. With 372 and 245 events, the difference test has little power, and the loss of significance in the smaller subset is not evidence that the effect moved elsewhere.
+
+\textbf{Use streak-level outcomes.} Run-level failure rates conflate incidence and persistence: a change that converts one long streak into ten singletons leaves the failure count unchanged but changes the cost profile. We use the rates at which streaks start and end; a full model of streak duration conditional on a change remains open.
+
+\subsection{Implications for Practitioners}
+\label{sec:discussion:practice}
+
+\textbf{Monitor streaks, not just failures.} The conventional CI dashboard reports failure rate and mean time to recovery. Our results suggest that streak duration is the more actionable signal: 2.6\% of streaks account for 35.2\% of failures, and 57\% of the compute consumed by failed runs occurs in streaks of length at least ten. A workflow that has failed ten times in a row is a different operational problem from one that fails intermittently.
+
+\textbf{Prioritize chronic workflows.} A small population of workflows---2.44\% of the sample---accounts for 13.7\% of all failures. These workflows fail most of the time; they are not experiencing transient incidents. They are the most plausible target for intervention, although our design does not estimate the effect of fixing or disabling them.
+
+\textbf{Do not over-attribute to configuration.} Our estimates rule out configuration effects larger than about three percentage points on the failure rate and about two points on streak starts and ends, once selection is accounted for. This does not mean that configuration is unimportant; it means that the marginal YAML edit is not where the largest gains lie. The exception is the episode-level pattern: changes made while a workflow is failing badly coincide with a larger subsequent decline, but the estimate is too imprecise, and too vulnerable to trend confounding, to support a recommendation to edit during outages.
+
+\subsection{Limitations}
+\label{sec:discussion:limitations}
+
+\textbf{Commit-history coverage.} Atom feeds return at most twenty commits per file, so highly active workflows have short observed histories and events near the beginning of the feed cannot be matched to a predecessor; this biases the event sample toward moderate change frequency. A complete history would require cloning repositories or an authenticated API.
+
+\textbf{Event sample.} The event study is restricted to workflows with at least 30 failures, 100 runs, and one streak of length at least two, and to those whose repositories expose a usable commit history. The estimates are local to this population; low-activity workflows, which dominate the long tail of the panel, are not represented.
+
+\textbf{Matching variables.} We match on the pre-change failure rate, run density, and hour of week. We do not match on the slope of the failure rate, code-diff size, reviewer availability, or the severity of the underlying incident; the trajectory is the most consequential omission, because it is the dimension on which the high-tercile estimate depends. The calipers match on the failure rate but not on the start or end rate, so the start- and end-rate estimates are not matched on their own pre-period levels: they inherit whatever correlation those rates have with the failure rate, which is substantial but not perfect. The failure-rate estimate is the one the design protects most directly, and the two transition rates should be read with that asymmetry in mind.
+
+\textbf{Outcome measurement.} We use the GitHub conclusion as the failure signal. Scheduled jobs that always fail and matrix entries for unsupported environments are counted as failures; the event sample therefore still contains workflows with structurally high failure rates. Each run is recorded once, with the outcome of its last attempt, so a run that failed and was rerun into a success appears as a success; at a 2.33\% rerun rate this understates streak length. Job-hours are computed from start and completion timestamps and are not weighted by runner type or adjusted for queueing.
+
+\textbf{Window length.} The effect is measured over a fixed 24-hour post-period, which is short relative to the time a configuration change may take to affect a workflow. A longer window would reduce the number of usable events but would capture slower effects.
+
+\textbf{External validity.} GHARuns covers repositories with at least 100 stars and 300 commits. Industrial pipelines, private repositories, and small projects may differ in review intensity, flakiness, and the prevalence of scheduled jobs.
+
+\subsection{Broader Implications}
+\label{sec:discussion:broader}
+
+The repair illusion complements the ``illusion of success'' documented by A\"idasso et al., in which jobs marked successful are rerun because they did not actually complete their work~\cite{aidasso2025}. Both cases show that the observable outcome of CI is a noisy proxy for the construct of interest. More broadly, the pattern is an instance of a familiar difficulty in software analytics: treatments are applied where outcomes are extreme, and the subsequent regression is read as an effect. We conjecture that the same structure applies to code review, dependency updates triggered by vulnerabilities, and optimizations applied to slow functions, but we have not tested those settings. Matched pseudo-event designs are cheap to implement when longitudinal data are available and belong in the standard toolkit for observational studies of software change.

@@ -1,0 +1,95 @@
+\section{Study Design}
+\label{sec:design}
+
+We organize the study around four research questions.
+
+\noindent\textbf{RQ1 (Concentration).} How are CI failures distributed across workflows and across failure streaks?
+
+\noindent\textbf{RQ2 (Cost).} How much compute do failure streaks consume, and how is it distributed across streak lengths?
+
+\noindent\textbf{RQ3 (Effect of changes).} Do workflow configuration changes reduce the subsequent failure rate relative to a credible counterfactual?
+
+\noindent\textbf{RQ4 (Content versus release).} Does any estimated effect depend on the configuration content of the commit, or is it shared with commits that also change code?
+
+\subsection{RQ1: Concentration}
+\label{sec:design:rq1}
+
+For each workflow we compute the number of runs, failures, streaks, and the distribution of streak lengths. We report (i) the share of failures that occur inside streaks of length at least two, five, and ten; (ii) a Lorenz curve of failures across failing workflows; and (iii) the prevalence and contribution of \emph{chronic} workflows, defined as workflows with a failure rate of at least 0.8 and at least 30 failures. The definition is deliberately simple: it identifies workflows that fail most of the time rather than often in absolute terms.
+
+\subsection{RQ2: Cost Attribution}
+\label{sec:design:rq2}
+
+Job records carry start and completion timestamps but not a run identifier; they carry a check-suite identifier, which is also present on runs. We therefore aggregate job durations by check suite and join them to failed runs through the check-suite identifier. For each failed run we know the length of the streak to which it belongs, and we sum job-hours by streak-length bucket: singletons, 2--9, 10--49, and at least 50. We report both all job-hours in failed runs (including jobs that succeeded within a failed run) and the subset of hours spent in jobs whose own conclusion is failure. Durations are computed as the difference between completion and start timestamps, floored at zero; we do not weight by runner type because the dataset does not expose it.
+
+\subsection{RQ3: The Effect of Workflow Changes}
+\label{sec:design:rq3}
+
+\subsubsection{Estimand}
+
+For a workflow $i$ and a change event at time $\tau$, let $Y_i(\tau)$ be the failure rate in the 24 hours after $\tau$, and $Y_i(\tau^-)$ the failure rate in the 24 hours before. The quantity of interest is the average effect of the change on the post-period outcome relative to what would have happened without it. Because the counterfactual is unobserved, we estimate it in three increasingly demanding ways.
+
+\subsubsection{Design 1: workflow fixed effects}
+
+We pool all runs in the event sample and estimate
+\begin{multline}
+\label{eq:fe}
+Y_{it} = \alpha_i + \beta_1 \mathbb{1}[0\le h_{it}<24] \\
++ \beta_2 \mathbb{1}[24\le h_{it}<72] + \beta_3 \mathbb{1}[72\le h_{it}<168] + \varepsilon_{it},
+\end{multline}
+where $Y_{it}$ indicates that run $t$ of workflow $i$ starts a failure streak (a failure preceded by a success), $h_{it}$ is the number of hours since the most recent change in workflow $i$, $\alpha_i$ is a workflow fixed effect, and the reference category is more than 168 hours since a change. Standard errors are clustered by repository. We estimate the same model for the failure rate and for the probability that a run ends a streak. This is the conventional design in observational CI studies: it asks whether runs shortly after a change differ from runs long after a change within the same workflow.
+
+\subsubsection{Design 2: paired pre/post}
+
+For each change event with at least five runs in both windows, we compute the pre- and post-period failure rate and the rates at which streaks start and end, and we average the within-event difference. This removes all time-invariant workflow characteristics but does not remove selection into the timing of the change.
+
+\subsubsection{Design 3: pseudo-event dates}
+
+For each event at time $\tau$, we draw a pseudo-event at $\tau-14$ days, provided that no real change occurs within three days of the pseudo-event and that at least five runs fall in its pre- and post-windows. The pseudo-event inherits the workflow, the time of day, and the general project activity of the real event, but it is not triggered by a failure. A difference-in-differences estimator compares the change in outcomes around the real event with the change around the pseudo-event:
+\begin{equation}
+\label{eq:did}
+\hat{\Delta} = \big(\bar{Y}^{\text{post}}_{\text{event}}-\bar{Y}^{\text{pre}}_{\text{event}}\big)
+- \big(\bar{Y}^{\text{post}}_{\text{pseudo}}-\bar{Y}^{\text{pre}}_{\text{pseudo}}\big).
+\end{equation}
+The identifying assumption is that, absent the change, the treated workflow would have evolved like its own pseudo-event period. This assumption fails if the event and pseudo-event start from different failure levels---precisely the concern raised by regression to the mean.
+
+\subsubsection{Design 4: matched pseudo-events}
+\label{sec:design:match}
+
+We therefore match each event to a pseudo-event date that is similar on three dimensions: (i) the pre-change failure rate, within $\pm 0.05$; (ii) the number of runs in the pre-period, within $\pm 0.5$ on the log scale; and (iii) the hour of the week, within six hours on a circular scale. The last two variables proxy for release activity and daily/weekly cycles. Among eligible dates at least 14 days away from the event and at least three days away from any change, we choose the nearest in time. If no date satisfies all three calipers, we relax the failure-rate caliper to $\pm 0.10$ and drop the density and hour calipers; events without any match under the relaxed rule are discarded. This design compares a change with a period in the same workflow that looked, just before the event, similarly likely to fail.
+
+The calipers match on the \emph{level} of the pre-change failure rate, not on its slope. A workflow whose failure rate is high but falling at the moment of the change is compared with a pseudo-event period at the same level whose slope may differ. We return to this limitation in Section~\ref{sec:discussion:limitations}; it matters most in the highest stratum of pre-change failure rates.
+
+Fig.~\ref{fig:design} illustrates the comparison windows. We report $\hat{\Delta}$ for three outcomes: the failure rate, the streak-start rate (shorthand: streak starts), and the streak-end rate (shorthand: streak ends). The first captures net health, the second captures the introduction of new problems, and the third captures repair. A change that repairs CI should reduce the failure rate and increase the end rate; a change that merely perturbs CI may increase both the start and end rates without changing the failure rate.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{fig_design.pdf}
+\caption{Event and pseudo-event windows (schematic, to scale in days). Each event is compared with a pseudo-event date 14 days earlier, matched on pre-change failure rate, run density, and hour of week.}
+\label{fig:design}
+\end{figure}
+
+\subsection{RQ4: Content versus Release}
+\label{sec:design:rq4}
+
+Workflow changes rarely travel alone. A commit that edits a workflow file may also modify application code, tests, or dependencies, and the code change may be the true cause of any subsequent failure or repair. We use commit patches to identify \emph{workflow-only} commits, whose changed files are all under \texttt{.github/workflows/}, and we split the matched sample into workflow-only and mixed commits. We then estimate the effect separately in each subset and, more importantly, test whether the two effects differ, using a regression of the within-event difference on a workflow-only indicator with standard errors clustered by workflow. A difference that is distinguishable from zero would indicate that configuration content matters; a difference that is not indicates that the data cannot separate configuration from co-occurring code.
+
+\subsection{Heterogeneity by Pre-Change Failure Level}
+\label{sec:design:heterogeneity}
+
+The average effect can conceal offsetting effects in different states. We therefore divide the matched events into terciles of the pre-change failure rate and estimate the matched difference-in-differences within each tercile. This analysis is exploratory: it was specified after the average result was known, and we report it as a description of where the average comes from rather than as a confirmatory test.
+
+\subsection{Inference}
+\label{sec:design:inference}
+
+Estimates are reported as mean within-event differences with 95\% confidence intervals based on the standard error of the paired differences. Tests are two-sided. Because a null result is informative only relative to a margin, we also report two one-sided tests (TOST) of equivalence at margins of 2, 3, and 4 percentage points~\cite{schuirmann1987,lakens2017}, together with the minimum detectable effect at 80\% power. We do not adjust for multiple comparisons across the three outcomes because each answers a distinct question; the equivalence table reports the uncorrected $p$-values so that readers can apply their own correction.
+
+\subsection{Threats to Validity}
+\label{sec:design:threats}
+
+\textbf{Internal validity.} The matched design controls for the pre-period failure level, activity, and weekly cycles, but not for the slope of the failure rate, for unobserved confounders such as maintainer attention, or for the severity of the underlying problem. If maintainers intervene more aggressively when CI is severely broken, and severity is not captured by the level of the failure rate, the estimate may still be biased.
+
+\textbf{Construct validity.} We treat a run as failed when its GitHub conclusion is \texttt{failure}. A workflow can fail for reasons unrelated to software health (a scheduled job that always fails, an unsupported matrix entry), and it can succeed while doing nothing useful. Reruns are recorded only through their final attempt, so a failure that was later rerun into a success is invisible; at a 2.33\% rerun rate this understates streak length by a small amount. Job-hours are derived from timestamps and include queueing and long-running jobs; they are an upper bound on compute.
+
+\textbf{External validity.} GHARuns covers repositories with at least 100 stars and 300 commits, and the event sample is enriched for workflows that fail often. Our estimates describe active open-source workflows with a meaningful failure history, not all CI usage. Industrial pipelines may differ in review intensity and in the prevalence of flaky tests.
+
+\textbf{Statistical validity.} A workflow can contribute multiple events, so observations are not independent. The matched design uses one control per event, which avoids pseudoreplication within a pair but does not model dependence across events of the same workflow except where we cluster standard errors. The number of matched events (617) is large enough for precise estimates of the average failure-rate effect but not for finely stratified subgroup analyses; the tercile estimates in Section~\ref{sec:results:hetero} are correspondingly imprecise.

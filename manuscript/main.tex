@@ -1,0 +1,62 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\newtheorem{definition}{Definition}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\pp}{\,pp}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\newcommand{\runs}{130{,}338{,}516}
+\newcommand{\prs}{220{,}636}
+\newcommand{\repos}{47{,}010}
+
+\begin{document}
+
+\title{The Repair Illusion: Selection and Heterogeneity\\in the Effect of CI Configuration Changes}
+
+\author{Huo~Yuanzhi,~Wei~Chuanhao,~Wu~Bin,~and~You~Sicong%
+\thanks{Manuscript received 8 November 2026. This work was supported in part by the Science and Technology Project of Luoyang Cigarette Factory, China Tobacco Henan Industrial Co., Ltd., under Grant No.~BWLY202503, and in part by the Henan Provincial Science and Technology Tackling Program under Grant No.~262102210008.}%
+\thanks{Huo Yuanzhi is with the College of Information Engineering, Henan University of Science and Technology, 263 Kaiyuan Avenue, Luoyang 471000, Henan, China (e-mail: yuanzhihuo@haust.edu.cn; ORCID 0009-0009-1695-8903).}%
+\thanks{Wei Chuanhao is with Luoyang Cigarette Factory, China Tobacco Henan Industrial Co., Ltd., Luoyang 471135, China (e-mail: ly\_weich@sina.com).}%
+\thanks{Wu Bin is with the Graduate School of Information Science and Technology, Osaka University, Osaka, Japan (e-mail: wu.bin@ist.osaka-u.ac.jp; ORCID 0009-0005-5024-0023).}%
+\thanks{You Sicong is with the College of Veterinary Medicine, Nanjing Agricultural University, Nanjing 210095, Jiangsu, China (e-mail: yousicong@njau.edu.cn; ORCID 0009-0003-9953-0721).}}
+
+\markboth{IEEE Transactions on Software Engineering, submitted 2026}%
+{Huo \MakeLowercase{et al.}: The Repair Illusion}
+
+\maketitle
+
+\begin{abstract}
+Continuous integration (CI) failures consume substantial compute and developer attention, and workflow configuration changes are widely assumed to be both a source of failures and, when failures persist, their cure. We test the second belief directly and examine the evidence for the first. Using \runs{} GitHub Actions runs from \repos{} repositories over 238 days, we define a \emph{failure streak} as a maximal sequence of consecutive failed runs of the same workflow, and show that failures are highly concentrated: 76.0\% occur inside streaks of length at least two, 35.2\% inside streaks of length at least ten, and the top 1\% of failing workflows account for 35.1\% of all failures. Attributing job durations through check suites, we find that 57.0\% of the job-hours consumed by failed runs are spent in streaks of length at least ten. We then reconstruct the change history of 1,085 workflows and compare 617 configuration changes with pseudo-event dates matched on pre-change failure rate, run density, and time of week. Unmatched comparisons suggest that changes reduce the failure rate by 4.44 percentage points. After matching, the average effect is $-0.94$ percentage points (95\% confidence interval $[-3.08,+1.20]$) and statistically equivalent to zero within $\pm 3$ points. Effects do not differ detectably between commits that modify only workflow files and commits that also change code. The apparent repair is therefore mostly selection: 3.5 of the 4.44 points disappear once each change is compared with a matched date, because maintainers edit workflows when CI is already failing. The average conceals heterogeneity, however. Among changes made when the pre-change failure rate is highest, the matched estimate is $-5.50$ points (95\% confidence interval $[-10.78,-0.22]$), although the median effect is zero and the dispersion is large. Changes made when little is failing show a smaller, non-significant increase. We discuss what this pattern implies for empirical CI research and for where practitioners should invest.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Continuous integration, GitHub Actions, empirical software engineering, causal inference, regression to the mean, heterogeneity, software analytics.
+\end{IEEEkeywords}
+
+\input{01_intro}
+\input{02_related}
+\input{03_data}
+\input{04_design}
+\input{05_results}
+\input{06_discussion}
+\input{07_conclusion}
+
+\begingroup
+\footnotesize
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\endgroup
+
+\end{document}

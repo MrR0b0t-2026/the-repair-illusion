@@ -14,7 +14,7 @@ third-party data under CC BY 4.0 and should be obtained from its own DOI.
 
 | Location | Identifier | Notes |
 |---|---|---|
-| GitHub | `https://github.com/OWNER/the-repair-illusion` | full commit history |
+| GitHub | `https://github.com/MrR0b0t-2026/the-repair-illusion` | full commit history |
 | Zenodo | DOI `10.5281/zenodo.XXXXXXX` | archived releases, versioned DOI |
 | IEEE DataPort | DOI 10.21227/b7fg-db79 | mirror of the submitted package |
 
